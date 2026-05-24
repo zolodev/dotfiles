@@ -167,7 +167,7 @@ alias cp="cp -i"                          # confirm before overwriting something
 alias df='df -h'                          # human-readable sizes
 alias free='free -m'                      # show sizes in MB
 alias ll="ls -latr -h"
-alias llog="tail -f $(ls -t *.log | head -1)"
+alias llog='f=$(ls -t *.log 2>/dev/null | head -1); echo "→ $f"; tail -f "$f"'
 alias myr="cat /dev/urandom | tr -dc 'a-zA-Z0-9!#$%&()*+,-./:<=>?@[\]^_{}~' | fold -w 50 | head -n 20"
 alias np='nano -w PKGBUILD'
 alias grep="rg"
@@ -185,6 +185,7 @@ alias mk='make -j $(( $(nproc) + 1 ))'
 alias python="python3"
 alias py="python"
 alias baked="time make -j1 V=sc"
+alias reload="source ~/.bashrc"
 
 #alias make="time make"
 #alias bat="batcat"
@@ -236,3 +237,5 @@ fi
 eval "$(ssh-agent -s)" > /dev/null
 ssh-add ~/.ssh/id_*_ed25519
 
+# Run Claude safe-mode 
+alias cs='firejail --whitelist=$PWD --whitelist=/home/$USER/.local/bin/claude --whitelist=/home/$USER/.local/share/claude --whitelist=/home/$USER/.claude --whitelist=/home/$USER/.claude.json /home/$USER/.local/bin/claude'
