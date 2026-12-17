@@ -137,23 +137,53 @@ ex ()
 # ---------------------------------
 
 # Startup tmux default view
-if [[ -n $SSH_CONNECTION ]] ; then
+#if [[ -n $SSH_CONNECTION ]] ; then
+#
+#    session_name="main"
+#
+#    # Check if a tmux session exists with the given name
+#    tmux has-session -t="$session_name" 2>/dev/null
+#
+#    # Create the session if it doesn't exist
+#    if [[ $? -ne 0 ]]; then
+#        # creating new session
+#        $HOME/.start_tmux.sh
+#        echo "Creating tmux session named 'main'"
+#    fi
+#    
+#    tmux attach -t "$session_name"
+#    
+#fi
+
+# Only start/attach when outside an existing tmux session
+
+if [[ -n "$SSH_CONNECTION" && -z "$TMUX" ]]; then
 
     session_name="main"
 
-    # Check if a tmux session exists with the given name
-    tmux has-session -t="$session_name" 2>/dev/null
-
-    # Create the session if it doesn't exist
-    if [[ $? -ne 0 ]]; then
-        # creating new session
-        $HOME/.start_tmux.sh
-        echo "Creating tmux session named 'main'"
+    # Check if session exists
+    if ! tmux has-session -t "$session_name" 2>/dev/null; then
+        echo "Creating tmux session named '$session_name'"
     fi
-    
-    tmux attach -t "$session_name"
-    
+
+    # Start script handles both creation and attachment
+    "$HOME/.start_tmux.sh"
+
 fi
+
+
+
+llog() {
+    local logfile
+    logfile=$(ls -t -- *.log 2>/dev/null | head -1)
+
+    if [[ -z "$logfile" ]]; then
+        echo "No log files found in current directory."
+        return 1
+    fi
+
+    tail -f -- "$logfile"
+}
 
 # ---------------------------------
 #
@@ -167,7 +197,7 @@ alias cp="cp -i"                          # confirm before overwriting something
 alias df='df -h'                          # human-readable sizes
 alias free='free -m'                      # show sizes in MB
 alias ll="ls -latr -h"
-alias llog='f=$(ls -t *.log 2>/dev/null | head -1); echo "→ $f"; tail -f "$f"'
+#alias llog="tail -f $(ls -t *.log | head -1)"
 alias myr="cat /dev/urandom | tr -dc 'a-zA-Z0-9!#$%&()*+,-./:<=>?@[\]^_{}~' | fold -w 50 | head -n 20"
 alias np='nano -w PKGBUILD'
 alias grep="rg"
@@ -185,7 +215,6 @@ alias mk='make -j $(( $(nproc) + 1 ))'
 alias python="python3"
 alias py="python"
 alias baked="time make -j1 V=sc"
-alias reload="source ~/.bashrc"
 
 #alias make="time make"
 #alias bat="batcat"
@@ -234,8 +263,25 @@ fi
 # export QT_SELECT=4
 
 # Ensure to add ssh-key
-eval "$(ssh-agent -s)" > /dev/null
-ssh-add ~/.ssh/id_*_ed25519
+#eval "$(ssh-agent -s)" > /dev/null
+#ssh-add ~/.ssh/id_*_ed25519
 
-# Run Claude safe-mode 
-alias cs='firejail --whitelist=$PWD --whitelist=/home/$USER/.local/bin/claude --whitelist=/home/$USER/.local/share/claude --whitelist=/home/$USER/.claude --whitelist=/home/$USER/.claude.json /home/$USER/.local/bin/claude'
+
+# ---------------------------------
+# SSH Agent
+# ---------------------------------
+
+# Do not start a local agent when using SSH agent forwarding
+if [[ -z "$SSH_CONNECTION" ]] || [[ -z "$SSH_AUTH_SOCK" ]]; then
+
+    if [[ -z "$SSH_AUTH_SOCK" ]] || ! ssh-add -l >/dev/null 2>&1; then
+        eval "$(ssh-agent -s)" >/dev/null
+    fi
+
+    # Add existing SSH keys
+    for key in "$HOME"/.ssh/id_*_ed25519; do
+        [[ -f "$key" ]] || continue
+        ssh-add "$key" 2>/dev/null
+    done
+
+fi
