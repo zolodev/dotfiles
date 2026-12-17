@@ -137,24 +137,6 @@ ex ()
 # ---------------------------------
 
 # Startup tmux default view
-#if [[ -n $SSH_CONNECTION ]] ; then
-#
-#    session_name="main"
-#
-#    # Check if a tmux session exists with the given name
-#    tmux has-session -t="$session_name" 2>/dev/null
-#
-#    # Create the session if it doesn't exist
-#    if [[ $? -ne 0 ]]; then
-#        # creating new session
-#        $HOME/.start_tmux.sh
-#        echo "Creating tmux session named 'main'"
-#    fi
-#    
-#    tmux attach -t "$session_name"
-#    
-#fi
-
 # Only start/attach when outside an existing tmux session
 
 if [[ -n "$SSH_CONNECTION" && -z "$TMUX" ]]; then
@@ -197,7 +179,6 @@ alias cp="cp -i"                          # confirm before overwriting something
 alias df='df -h'                          # human-readable sizes
 alias free='free -m'                      # show sizes in MB
 alias ll="ls -latr -h"
-#alias llog="tail -f $(ls -t *.log | head -1)"
 alias myr="cat /dev/urandom | tr -dc 'a-zA-Z0-9!#$%&()*+,-./:<=>?@[\]^_{}~' | fold -w 50 | head -n 20"
 alias np='nano -w PKGBUILD'
 alias grep="rg"
@@ -261,10 +242,6 @@ if [ -d "$HOME/.bun" ]; then
 fi
 
 # export QT_SELECT=4
-
-# Ensure to add ssh-key
-#eval "$(ssh-agent -s)" > /dev/null
-#ssh-add ~/.ssh/id_*_ed25519
 
 
 # ---------------------------------
